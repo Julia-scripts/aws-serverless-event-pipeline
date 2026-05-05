@@ -1,5 +1,5 @@
 # Serverless S3-to-Lambda Event Pipeline
-🚀 Overview
+## Overview
 This project implements a fully automated, event-driven architecture on AWS. Using Infrastructure as Code (IaC) via CloudFormation, I deployed a system where file uploads to an Amazon S3 bucket instantly trigger an AWS Lambda function for real-time processing.
 
 ## Architecture
