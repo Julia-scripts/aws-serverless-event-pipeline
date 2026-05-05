@@ -1,0 +1,61 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Today Project: Serverless Image Processor Stack'
+
+Resources:
+  # 1. The Input Bucket
+  ProcessingBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      NotificationConfiguration:
+        LambdaConfigurations:
+          - Event: s3:ObjectCreated:*
+            Function: !GetAtt ImageProcessorFunction.Arn
+
+  # 2. The IAM Role (Corrected: The Policy lives HERE)
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Policies:
+        - PolicyName: LambdaS3LogPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:*
+                  - s3:Get*
+                  - s3:List*
+                Resource: '*'
+
+  # 3. The Lambda Function
+  ImageProcessorFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Handler: index.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Runtime: nodejs24.x
+      Code:
+        ZipFile: |
+          exports.handler = async (event) => {
+            console.log("File detected and processed!");
+            return { statusCode: 200 };
+          };
+
+  # Also add this new resource to give S3 permission to "ping" Lambda
+  S3InvokeLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ImageProcessorFunction
+      Principal: s3.amazonaws.com
+      SourceArn: !GetAtt ProcessingBucket.Arn
+      SourceAccount: !Ref AWS::AccountId
